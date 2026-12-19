@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Thiệp mời Year End Party 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Dancing+Script:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --blue: #3A35E8;
+    --ink: #15143D;
+    --butter: #FFD84D;
+    --pink: #FF7FA8;
+    --rose: #E5336F;
+    --blush: #FFD3DF;
+    --paper: #FFF4F4;
+    --muted: #5C5A86;
+    --k: .8; /* hệ số nén thời gian của phần mở màn */
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--blue); overflow: hidden; }
+  html.scroll, html.scroll body { height: auto; min-height: 100%; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  #sp { position: relative; width: 1px; visibility: hidden; }  /* chiều cao ảo để cuộn khi màn hình ngang thấp */
+  body {
+    font-family: 'Bricolage Grotesque', sans-serif;
+    color: var(--ink);
+    -webkit-user-select: none; user-select: none;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* ---------- Nền hoạ tiết chuyển động ---------- */
+  .bg { position: fixed; inset: 0; overflow: hidden; background: var(--blue); }
+  .pat { position: absolute; inset: -260px; background-repeat: repeat; will-change: transform; }
+  .pat.p1 { animation: drift1 22s linear infinite; }
+  .pat.p2 { animation: drift2 30s linear infinite; }
+  @keyframes drift1 { to { transform: translate(240px, 240px); } }   /* 2 ô × 120px */
+  @keyframes drift2 { to { transform: translate(-180px, 180px); } }  /* 2 ô × 90px */
+  .glow {
+    position: absolute; left: 50%; top: 50%; width: 120vmax; height: 120vmax; margin: -60vmax 0 0 -60vmax;
+    background: radial-gradient(closest-side, rgba(255,127,168,.34), rgba(255,127,168,0) 70%);
+    animation: glow 6s ease-in-out infinite alternate;
+  }
+  @keyframes glow { from { opacity: .35; transform: scale(.8); } to { opacity: 1; transform: scale(1.05); } }
+
+  #fx, #fxb { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; pointer-events: none; }
+  #fx { z-index: 20; }
+  #fxb { z-index: 5; } /* tim rơi nằm sau thiệp */
+  .snd {
+    position: fixed; top: max(12px, env(safe-area-inset-top)); right: 12px; z-index: 35; width: 46px; height: 46px; border-radius: 50%;
+    border: 3px solid var(--ink); background: var(--butter); color: var(--ink); display: none; place-items: center; cursor: pointer;
+    box-shadow: 0 4px 0 rgba(21,20,61,.35);
+  }
+  .go .snd { display: grid; }
+  .snd svg { width: 24px; height: 24px; }
+  .snd .off { display: none; } .snd.muted .on { display: none; } .snd.muted .off { display: block; }
+  .snd:focus-visible, .open:focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
+  .snd:active, .open:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(21,20,61,.35); }
+
+  /* Màn mở thiệp (cần một lần chạm để trình duyệt cho phép phát âm thanh) */
+  #gate { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; align-content: center; gap: 22px; text-align: center; padding: 24px; transition: opacity .5s ease, visibility .5s; }
+  #gate.out { opacity: 0; visibility: hidden; }
+  #gate .env { width: 120px; height: 120px; animation: bob 2.2s ease-in-out infinite; }
+  @keyframes bob { 50% { transform: translateY(-12px) rotate(-3deg); } }
+  #gate p { color: var(--paper); font-size: 26px; font-weight: 700; letter-spacing: -0.01em; }
+  .open {
+    font: inherit; font-size: 24px; font-weight: 800; color: var(--ink); background: var(--butter);
+    border: 3px solid var(--ink); border-radius: 999px; padding: 14px 36px 16px; cursor: pointer; box-shadow: 0 6px 0 rgba(21,20,61,.4);
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+  @keyframes pulse { 50% { transform: scale(1.06); } }
+  .hint {
+    position: fixed; left: 0; right: 0; bottom: max(10px, env(safe-area-inset-bottom)); z-index: 30;
+    text-align: center; font-size: 14px; font-weight: 500; color: rgba(255,244,244,.9);
+    text-shadow: 0 1px 0 rgba(21,20,61,.4);
+    opacity: 0; transition: opacity .8s ease; pointer-events: none;
+  }
+  .hint.gone { opacity: 0 !important; transition: opacity 1.2s ease; transition-delay: 0s !important; }
+  .go .hint { opacity: 1; transition-delay: calc(7s * var(--k)); }
+
+  /* ---------- Sân khấu 1080 × 1760, co theo màn hình ---------- */
+  #stage { position: absolute; left: 0; top: 0; width: 1080px; height: 1760px; transform-origin: 0 0; visibility: hidden; z-index: 10; }
+  .go #stage { visibility: visible; }
+  @media (hover: none) { .tilt { transition: none; } }
+  @media (max-width: 480px) { #gate p { font-size: 22px; } .open { font-size: 22px; } .snd { width: 44px; height: 44px; } }
+  @media (min-width: 1200px) { .snd { width: 54px; height: 54px; top: 18px; right: 18px; } .hint { font-size: 17px; } #gate p { font-size: 32px; } .open { font-size: 28px; } }
+  .shaker, .float, .tilt, .drop { position: absolute; inset: 0; }
+  .tilt { will-change: transform; }
+
+  .ticket-wrap { position: absolute; left: 80px; top: 80px; width: 920px; height: 1600px; filter: drop-shadow(0 22px 0 rgba(21,20,61,.30)); }
+  .ticket {
+    position: relative; width: 100%; height: 100%;
+    background: var(--paper);
+    border-radius: 40px;
+    display: flex; flex-direction: column;
+    -webkit-mask:
+      radial-gradient(circle 32px at 0 1240px, #0000 97%, #000) left / 51% 100% no-repeat,
+      radial-gradient(circle 32px at 100% 1240px, #0000 97%, #000) right / 51% 100% no-repeat;
+            mask:
+      radial-gradient(circle 32px at 0 1240px, #0000 97%, #000) left / 51% 100% no-repeat,
+      radial-gradient(circle 32px at 100% 1240px, #0000 97%, #000) right / 51% 100% no-repeat;
+  }
+
+  /* Đầu vé */
+  .head { position: relative; height: 430px; background: var(--butter); border-radius: 40px 40px 0 0; padding: 46px 56px 0; overflow: hidden; }
+  .pill { display: inline-block; border: 3px solid var(--ink); border-radius: 999px; padding: 6px 22px 8px; font-size: 25px; font-weight: 700; letter-spacing: .01em; position: relative; z-index: 2; }
+  h1 { margin-top: 20px; font-size: 138px; line-height: .9; font-weight: 800; letter-spacing: -0.045em; font-variation-settings: 'opsz' 96; position: relative; z-index: 2; }
+  h1 .ln { display: block; }
+  h1 .w { display: inline-block; }
+  .tagline { margin-top: 22px; font-size: 27px; font-weight: 500; position: relative; z-index: 2; }
+  .burstwrap { position: absolute; right: -70px; top: -60px; width: 440px; height: 440px; z-index: 1; animation: spin 50s linear infinite; }
+  #burst { width: 100%; height: 100%; display: block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #burst .ray { stroke-dasharray: 1 2; }
+  #burst .dot { animation: twinkle 1.6s ease-in-out infinite alternate; }
+  @keyframes twinkle { from { opacity: 1; } to { opacity: .15; } }
+  #burst .core { transform-box: fill-box; transform-origin: center; animation: coreBeat 1.4s ease-in-out infinite; }
+  @keyframes coreBeat { 50% { transform: scale(1.3); } }
+
+  /* Tên khách mời */
+  .guest { padding: 36px 56px 0; }
+  .guest .lead { font-size: 25px; font-weight: 500; color: var(--muted); }
+  .guest .name {
+    display: inline-block; margin-top: 6px; font-size: 70px; line-height: 1.12; font-weight: 800; letter-spacing: -0.03em;
+    background: linear-gradient(transparent 62%, var(--blush) 62%, var(--blush) 94%, transparent 94%) left / 100% 100% no-repeat;
+    padding: 0 8px; margin-left: -8px;
+  }
+
+  /* Thời gian */
+  .when { margin: 34px 56px 0; display: flex; align-items: center; padding-bottom: 34px; border-bottom: 3px dashed #D9C9D2; }
+  .when .col { flex: 1; }
+  .when .col.end { text-align: right; }
+  .when .label { font-size: 24px; font-weight: 500; color: var(--muted); }
+  .when .big { font-size: 96px; line-height: 1; font-weight: 800; letter-spacing: -0.04em; margin: 4px 0 6px; font-variant-numeric: tabular-nums; }
+  .when .date { font-size: 27px; font-weight: 700; }
+  .when .mid { flex: 0 0 120px; display: flex; align-items: center; justify-content: center; position: relative; top: 8px; }
+  .when .mid svg { width: 120px; height: 44px; overflow: visible; }
+  .when .mid line { animation: march .9s linear infinite; }
+  @keyframes march { to { stroke-dashoffset: -10; } }
+  .when .mid .heart { transform-box: fill-box; transform-origin: center; animation: beat 1.3s ease-in-out infinite; }
+  @keyframes beat { 0%,100% { transform: scale(1); } 14% { transform: scale(1.32); } 28% { transform: scale(1); } 42% { transform: scale(1.2); } 60% { transform: scale(1); } }
+
+  /* Địa điểm bí mật */
+  .where { margin: 30px 56px 0; padding-bottom: 32px; border-bottom: 3px dashed #D9C9D2; }
+  .where .label { font-size: 24px; font-weight: 500; color: var(--muted); }
+  .redact { position: relative; margin-top: 14px; height: 132px; }
+  .bar { position: absolute; left: 0; height: 40px; background: var(--ink); border-radius: 6px; transform-origin: left center; }
+  .bar.a { top: 6px; width: 700px; }
+  .bar.b { top: 56px; width: 470px; }
+  .bar.c { top: 56px; left: 486px; width: 120px; }
+  .bar.d { top: 106px; width: 590px; height: 26px; opacity: .9; }
+  .stamp {
+    position: absolute; left: 210px; top: 16px; transform: rotate(-6deg);
+    background: var(--paper);
+    border: 6px solid var(--rose); outline: 3px solid var(--rose); outline-offset: 5px;
+    border-radius: 14px; padding: 4px 26px 10px;
+    color: var(--rose); font-size: 68px; font-weight: 800; letter-spacing: -0.03em; white-space: nowrap;
+    box-shadow: 0 0 0 10px var(--paper);
+  }
+  .stamp::after { content: ''; position: absolute; inset: -14px; border: 6px solid var(--rose); border-radius: 24px; opacity: 0; pointer-events: none; }
+
+  /* Chuẩn bị */
+  .prep { margin: 28px 56px 0; }
+  .prep .label { font-size: 24px; font-weight: 500; color: var(--muted); }
+  .prep ul { list-style: none; display: flex; gap: 16px; margin-top: 16px; }
+  .prep li { flex: 1; display: flex; align-items: center; gap: 14px; font-size: 25px; font-weight: 700; line-height: 1.15; }
+  .prep .ic { flex: 0 0 62px; height: 62px; border-radius: 50%; background: var(--blush); display: grid; place-items: center; }
+  .prep .ic svg { width: 32px; height: 32px; }
+
+  /* Cuống vé */
+  .perf { position: absolute; left: 44px; right: 44px; top: 1240px; border-top: 3px dashed #CDB7C4; }
+  .stub { position: absolute; left: 0; right: 0; top: 1240px; bottom: 0; padding: 56px 56px 0; }
+  .stub .cta { font-size: 42px; line-height: 1.08; font-weight: 800; letter-spacing: -0.03em; max-width: 490px; }
+  .stub .note { margin-top: 12px; font-size: 23px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+  .sign { position: absolute; right: 56px; top: 44px; text-align: right; font-family: 'Dancing Script', cursive; color: var(--ink); transform: rotate(-4deg); }
+  .sign .l1 { font-size: 36px; font-weight: 600; }
+  .sign .l2 { font-size: 72px; font-weight: 700; line-height: 1; color: var(--blue); padding: 0 8px; }
+  .sign .squig { display: block; width: 240px; height: 18px; margin: -6px 0 0 auto; overflow: visible; }
+  .sign .squig path { stroke-dasharray: 1; stroke-dashoffset: 0; }
+  .bcwrap { position: absolute; left: 56px; bottom: 44px; width: 808px; height: 70px; }
+  #barcode { width: 808px; height: 70px; display: block; }
+  #barcode rect { transform-box: fill-box; transform-origin: 50% 100%; }
+  .scan { position: absolute; top: -10px; left: 0; width: 5px; height: 90px; background: var(--rose); border-radius: 3px; box-shadow: 0 0 18px 4px rgba(229,51,111,.55); opacity: 0; }
+
+  /* ---------- Chuyển động (chỉ chạy sau khi thêm lớp .go) ---------- */
+  .go .a { animation-delay: calc(var(--d, 0s) * var(--k)); animation-fill-mode: both; }
+  .go .drop    { animation: drop 1.05s cubic-bezier(.3,.9,.4,1) both; animation-delay: calc(.15s * var(--k)); }
+  .go .rise    { animation-name: rise;  animation-duration: .8s;  animation-timing-function: cubic-bezier(.2,1.2,.4,1); }
+  .go .word    { animation-name: word;  animation-duration: .75s; animation-timing-function: cubic-bezier(.2,1.4,.4,1); }
+  .go .pop     { animation-name: pop;   animation-duration: .6s;  animation-timing-function: cubic-bezier(.3,1.6,.5,1); }
+  .go .wipe    { animation-name: wipe;  animation-duration: .5s;  animation-timing-function: cubic-bezier(.7,0,.2,1); }
+  .go .sweep   { animation-name: sweep; animation-duration: .7s;  animation-timing-function: cubic-bezier(.6,0,.2,1); }
+  .go .write   { animation-name: write; animation-duration: 1.3s; animation-timing-function: cubic-bezier(.5,0,.3,1); }
+  .go .draw    { animation-name: draw;  animation-duration: .6s;  animation-timing-function: ease-out; }
+  .go .slam    { animation-name: slam;  animation-duration: .6s;  animation-timing-function: cubic-bezier(.5,0,.6,1); }
+  .go .stamp::after { animation: ring .7s ease-out forwards; animation-delay: calc((var(--d) + .33s) * var(--k)); }
+  .go .float   { animation: float 5.5s ease-in-out infinite alternate; animation-delay: calc(2s * var(--k)); }
+  .go #burst .ray { animation: ray 3s ease-in-out infinite both; animation-delay: calc(1.3s * var(--k) + var(--i) * .07s); }
+  .go .scan    { animation: scan 6s ease-in-out infinite; animation-delay: calc(7.5s * var(--k)); }
+  .shaker.hit  { animation: shake .5s linear; }
+
+  @keyframes drop {
+    from { transform: translateY(-1500px) rotate(-8deg) scale(.96); opacity: 0; }
+    35%  { opacity: 1; }
+    62%  { transform: translateY(26px) rotate(1.2deg); }
+    80%  { transform: translateY(-9px) rotate(-.4deg); }
+    to   { transform: none; }
+  }
+  @keyframes rise  { from { opacity: 0; transform: translateY(46px) scale(.94); } to { opacity: 1; transform: none; } }
+  @keyframes word  { from { opacity: 0; transform: translateY(.6em) rotate(5deg) scale(.92); } to { opacity: 1; transform: none; } }
+  @keyframes pop   { from { opacity: 0; transform: scale(.2) rotate(-12deg); } 60% { opacity: 1; transform: scale(1.14) rotate(3deg); } to { opacity: 1; transform: none; } }
+  @keyframes wipe  { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  @keyframes sweep { from { background-size: 0% 100%; } to { background-size: 100% 100%; } }
+  @keyframes write { from { clip-path: inset(-12% 100% -12% 0); } to { clip-path: inset(-12% -6% -12% 0); } }
+  @keyframes draw  { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  @keyframes slam  {
+    from { opacity: 0; transform: scale(2.7) rotate(-18deg); }
+    55%  { opacity: 1; transform: scale(.9) rotate(-4.5deg); }
+    76%  { transform: scale(1.05) rotate(-6.6deg); }
+    to   { opacity: 1; transform: scale(1) rotate(-6deg); }
+  }
+  @keyframes ring  { from { opacity: .9; transform: scale(.7); } to { opacity: 0; transform: scale(1.7); } }
+  @keyframes float { from { transform: translateY(0) rotate(0); } to { transform: translateY(-12px) rotate(.35deg); } }
+  @keyframes ray   { 0% { stroke-dasharray: 0 2; } 30% { stroke-dasharray: 1 2; } 78% { stroke-dasharray: 1 2; } 100% { stroke-dasharray: 0 2; } }
+  @keyframes scan  { 0% { opacity: 0; transform: translateX(0); } 4% { opacity: 1; } 36% { opacity: 1; transform: translateX(803px); } 40% { opacity: 0; transform: translateX(803px); } 100% { opacity: 0; transform: translateX(803px); } }
+  @keyframes shake {
+    0%,100% { transform: translate(0,0); } 12% { transform: translate(-9px, 7px) rotate(-.3deg); } 28% { transform: translate(8px,-6px) rotate(.25deg); }
+    44% { transform: translate(-6px,4px); } 60% { transform: translate(4px,-3px); } 80% { transform: translate(-2px,1px); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    #fx { display: none; }
+    .scan { display: none; }
+  }
+</style>
+</head>
+<body>
+<div id="sp"></div>
+<div class="bg" aria-hidden="true">
+  <div class="glow"></div>
+  <div class="pat p1" id="p1"></div>
+  <div class="pat p2" id="p2"></div>
+</div>
+
+<div id="stage">
+  <div class="shaker" id="shaker"><div class="float"><div class="tilt" id="tilt"><div class="drop">
+    <div class="ticket-wrap"><div class="ticket">
+
+      <div class="head">
+        <div class="burstwrap"><svg id="burst" viewBox="-220 -220 440 440" xmlns="http://www.w3.org/2000/svg"></svg></div>
+        <span class="pill a rise" style="--d:.8s">Thiệp mời tham dự</span>
+        <h1 aria-label="Year End Party 2026">
+          <span class="ln" aria-hidden="true"><span class="w a word" style="--d:1.0s">Year</span> <span class="w a word" style="--d:1.12s">End</span></span>
+          <span class="ln" aria-hidden="true"><span class="w a word" style="--d:1.26s">Party</span> <span class="w a word" style="--d:1.38s">2026</span></span>
+        </h1>
+        <p class="tagline a rise" style="--d:1.7s">Cùng khép lại một năm thật trọn vẹn.</p>
+      </div>
+
+      <div class="guest">
+        <p class="lead a rise" style="--d:2.0s">Dành riêng cho em bé</p>
+        <h2 class="name a rise sweep-host" id="guestName" style="--d:2.1s">Lê Thị Ngọc Hiếu</h2>
+      </div>
+
+      <div class="when">
+        <div class="col a rise" style="--d:2.7s">
+          <p class="label">Bắt đầu</p>
+          <p class="big" id="clock">06:00</p>
+          <p class="date">Thứ Hai, 28/12/2026</p>
+        </div>
+        <div class="mid">
+          <svg viewBox="0 0 120 44" xmlns="http://www.w3.org/2000/svg">
+            <line x1="2" y1="22" x2="44" y2="22" stroke="#15143D" stroke-width="3" stroke-dasharray="2 8" stroke-linecap="round"/>
+            <line x1="76" y1="22" x2="118" y2="22" stroke="#15143D" stroke-width="3" stroke-dasharray="2 8" stroke-linecap="round"/>
+            <path class="heart a pop" style="--d:3.0s" d="M60 36 C 30 18, 42 4, 52 6 C 57 7, 59 11, 60 13 C 61 11, 63 7, 68 6 C 78 4, 90 18, 60 36 Z" fill="#E5336F"/>
+          </svg>
+        </div>
+        <div class="col end a rise" style="--d:2.85s">
+          <p class="label">Kết thúc</p>
+          <p class="big">Trưa</p>
+          <p class="date">Thứ Ba, 29/12/2026</p>
+        </div>
+      </div>
+
+      <div class="where">
+        <p class="label a rise" style="--d:3.4s">Địa điểm và nội dung chương trình</p>
+        <div class="redact">
+          <div class="bar a wipe a1" style="--d:3.6s"></div>
+          <div class="bar b a wipe" style="--d:3.75s"></div>
+          <div class="bar c a wipe" style="--d:3.9s"></div>
+          <div class="bar d a wipe" style="--d:4.0s"></div>
+          <div class="stamp a slam" id="stamp" style="--d:4.5s">Bí mậttttttt</div>
+        </div>
+      </div>
+
+      <div class="prep">
+        <p class="label a rise" style="--d:5.2s">Em chỉ cần chuẩn bị, mọi thứ còn lại để anh lo</p>
+        <ul>
+          <li class="a pop" style="--d:5.35s">
+            <span class="ic"><svg viewBox="0 0 32 32" fill="none" stroke="#15143D" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="16" r="12"/><path d="M16 8v8l5 3"/></svg></span>
+            <span>Thời gian</span>
+          </li>
+          <li class="a pop" style="--d:5.5s">
+            <span class="ic"><svg viewBox="0 0 32 32" fill="none" stroke="#15143D" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="16" r="12"/><path d="M11 19c1.5 3 8.5 3 10 0"/><circle cx="12" cy="13" r=".8" fill="#15143D"/><circle cx="20" cy="13" r=".8" fill="#15143D"/></svg></span>
+            <span>Tinh thần thật vui vẻ</span>
+          </li>
+          <li class="a pop" style="--d:5.65s">
+            <span class="ic"><svg viewBox="0 0 32 32" fill="#E5336F"><path d="M16 28C3 19 4 8 10.5 6.5 13.5 5.8 15.4 7.8 16 9.5c.6-1.7 2.5-3.7 5.5-3 6.5 1.5 7.5 12.5-5.500 21.500Z"/></svg></span>
+            <span>Tình yêu dành cho anh</span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="perf"></div>
+      <div class="stub">
+        <p class="cta a rise" style="--d:6.0s">Reply mail này để xác nhận tham dự nhé</p>
+        <p class="note a rise" style="--d:6.15s">Anh cần biết sớm để hoàn thiện công tác chuẩn bị.</p>
+        <div class="sign">
+          <p class="l1 a rise" style="--d:6.3s">Gửi người anh yêu,</p>
+          <p class="l2 a write" style="--d:6.5s">Quốc Bảo</p>
+          <svg class="squig" viewBox="0 0 240 18" xmlns="http://www.w3.org/2000/svg"><path class="a draw" style="--d:7.7s" pathLength="1" d="M4 11 C 40 2, 80 17, 122 8 S 196 9, 236 4" fill="none" stroke="#3A35E8" stroke-width="4" stroke-linecap="round"/></svg>
+        </div>
+        <div class="bcwrap"><svg id="barcode" viewBox="0 0 808 70" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"></svg><div class="scan"></div></div>
+      </div>
+
+    </div></div>
+  </div></div></div></div>
+</div>
+
+<canvas id="fxb"></canvas>
+<canvas id="fx"></canvas>
+<button class="snd" id="snd" type="button" aria-label="Bật hoặc tắt âm thanh" title="Âm thanh">
+  <svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h4l5 4v-13l-5 4z" fill="currentColor"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg>
+  <svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h4l5 4v-13l-5 4z" fill="currentColor"/><path d="M17 9.500l5 5M22 9.500l-5 5"/></svg>
+</button>
+<div id="gate">
+  <svg class="env" viewBox="0 0 120 120" aria-hidden="true"><rect x="10" y="26" width="100" height="72" rx="10" fill="#FFD84D" stroke="#15143D" stroke-width="5"/><path d="M12 32l48 38 48-38" fill="none" stroke="#15143D" stroke-width="5" stroke-linejoin="round"/><path d="M60 96c-14-9-16-19-10-22 4-2 8 0 10 3 2-3 6-5 10-3 6 3 4 13-10 22z" fill="#E5336F" transform="translate(0 -22) scale(1 1)"/></svg>
+  <p>Em bé có một lời mời</p>
+  <button class="open" id="open" type="button">Mở thiệp</button>
+</div>
+<p class="hint" id="hint">Chạm vào màn hình để bắn pháo hoa</p>
+
+<script>
+(() => {
+  const K = 0.8, TAU = Math.PI * 2;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (name, attrs, parent) => { const e = document.createElementNS(NS, name); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+
+  /* ---------- Hoạ tiết nền trôi ---------- */
+  const svgUrl = s => `url("data:image/svg+xml,${encodeURIComponent(s)}")`;
+  const heartP = (x, y, s) => `<path transform="translate(${x} ${y}) scale(${s})" d="M0 8 C-14 -2,-8 -12,0 -6 C8 -12,14 -2,0 8Z"/>`;
+  const plusP = (x, y, r) => `<path d="M${x-r} ${y}H${x+r}M${x} ${y-r}V${y+r}" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none"/>`;
+  const sparkP = (x, y, r) => `<path d="M${x} ${y-r}Q${x} ${y} ${x+r} ${y}Q${x} ${y} ${x} ${y+r}Q${x} ${y} ${x-r} ${y}Q${x} ${y} ${x} ${y-r}Z"/>`;
+  document.getElementById('p1').style.backgroundImage = svgUrl(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"><g fill="#fff" fill-opacity=".11" stroke-opacity=".13">${heartP(26, 28, .9)}${plusP(88, 40, 7)}<circle cx="58" cy="94" r="3.5"/><circle cx="104" cy="104" r="2.5"/></g></svg>`);
+  document.getElementById('p2').style.backgroundImage = svgUrl(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="90" height="90"><g fill="#FFD84D" fill-opacity=".20">${sparkP(45, 46, 9)}<circle cx="14" cy="16" r="2.5" fill="#FF7FA8" fill-opacity=".28"/><circle cx="74" cy="70" r="2.5" fill="#FF7FA8" fill-opacity=".28"/></g></svg>`);
+
+  /* ---------- Pháo hoa trên đầu vé ---------- */
+  const burst = document.getElementById('burst');
+  for (let i = 0; i < 28; i++) {
+    const a = (i / 28) * TAU, r1 = 60 + (i % 2) * 18, r2 = r1 + 50 + (i % 3) * 22;
+    const ray = el('line', { class: 'ray', pathLength: 1, x1: Math.cos(a) * r1, y1: Math.sin(a) * r1, x2: Math.cos(a) * r2, y2: Math.sin(a) * r2,
+      stroke: i % 2 ? '#FF7FA8' : '#15143D', 'stroke-width': 7, 'stroke-linecap': 'round' }, burst);
+    ray.style.setProperty('--i', i);
+    const d = el('circle', { class: 'dot', cx: Math.cos(a) * (r2 + 22), cy: Math.sin(a) * (r2 + 22), r: 4, fill: i % 2 ? '#15143D' : '#FF7FA8' }, burst);
+    d.style.animationDelay = (i * 0.09) + 's';
+  }
+  el('circle', { class: 'core', cx: 0, cy: 0, r: 26, fill: '#FF7FA8' }, burst);
+
+  /* ---------- Mã vạch ---------- */
+  let seed = 20261228;
+  const srnd = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296;
+  const bc = document.getElementById('barcode');
+  let bx = 0, bi = 0;
+  while (bx < 808) {
+    const w = 2 + Math.floor(srnd() * 4) * 2;
+    const r = el('rect', { x: bx, y: 0, width: w, height: 70, fill: '#15143D' }, bc);
+    r.style.animation = `bcgrow .5s cubic-bezier(.2,1.3,.4,1) both`;
+    r.style.animationDelay = `calc(${(6.2 + bi * 0.012).toFixed(3)}s * var(--k))`;
+    bx += w + 2 + Math.floor(srnd() * 4) * 2; bi++;
+  }
+  const st = document.createElement('style');
+  st.textContent = '.go #barcode rect{} @keyframes bcgrow{from{transform:scaleY(0)}to{transform:scaleY(1)}} body:not(.go) #barcode rect{animation:none!important}';
+  document.head.appendChild(st);
+
+  /* ---------- Co sân khấu theo màn hình ---------- */
+  const stage = document.getElementById('stage');
+  const fx = document.getElementById('fx'), ctx = fx.getContext('2d');
+  const fxb = document.getElementById('fxb'), ctxb = fxb.getContext('2d');
+  let W, H, DPR, u, S;
+  function resize() {
+    W = innerWidth; H = innerHeight;
+    DPR = Math.min(window.devicePixelRatio || 1, Math.min(W, H) < 700 ? 1.75 : 2);
+    for (const [c, x] of [[fx, ctx], [fxb, ctxb]]) { c.width = W * DPR; c.height = H * DPR; x.setTransform(DPR, 0, 0, DPR, 0, 0); }
+    u = Math.max(.55, Math.min(1.3, Math.min(W, H) / 900));
+    // màn hình ngang thấp (điện thoại xoay ngang): giữ chữ đọc được, cho cuộn dọc thay vì co nhỏ cả tấm thiệp
+    const short = W > H && H < 520;
+    document.documentElement.classList.toggle('scroll', short);
+    if (short) {
+      S = Math.min(W / 1000, Math.max(H / 1700, .4));
+      stage.style.transform = `translate(${(W - 1080 * S) / 2}px, 0) scale(${S})`;
+      document.getElementById('sp').style.height = Math.ceil(1760 * S) + 'px';
+    } else {
+      S = Math.min(W / 980, H / 1660);
+      stage.style.transform = `translate(${(W - 1080 * S) / 2}px, ${(H - 1760 * S) / 2}px) scale(${S})`;
+      document.getElementById('sp').style.height = '0';
+    }
+  }
+  addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 250)); resize();
+
+
+  /* ---------- Âm thanh tổng hợp bằng Web Audio (không cần file) ---------- */
+  let AC = null, master = null, noiseBuf = null, muted = false, started = false;
+  function initAudio() {
+    if (AC) return;
+    const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+    AC = new C();
+    const comp = AC.createDynamicsCompressor(); master = AC.createGain(); master.gain.value = 1.2; comp.threshold.value = -8; comp.knee.value = 6; comp.ratio.value = 8;
+    master.connect(comp); comp.connect(AC.destination);
+    noiseBuf = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate);
+    const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  const live = () => AC && !muted && AC.state === 'running';
+  function env(g, t, vol, dur, atk = .005) {
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + atk); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  }
+  function tone(f0, dur, o = {}) {
+    if (!live()) return;
+    const t = AC.currentTime + (o.at || 0), os = AC.createOscillator(), g = AC.createGain();
+    os.type = o.type || 'sine'; os.frequency.setValueAtTime(f0, t);
+    if (o.to) os.frequency.exponentialRampToValueAtTime(o.to, t + dur);
+    env(g, t, o.vol || .2, dur, o.atk); os.connect(g); g.connect(master); os.start(t); os.stop(t + dur + .05);
+  }
+  function noise(dur, o = {}) {
+    if (!live()) return;
+    const t = AC.currentTime + (o.at || 0), s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
+    s.buffer = noiseBuf; s.loop = true; f.type = o.type || 'lowpass'; f.Q.value = o.q || 1;
+    f.frequency.setValueAtTime(o.f0 || 1000, t); if (o.f1) f.frequency.exponentialRampToValueAtTime(o.f1, t + dur);
+    env(g, t, o.vol || .2, dur, o.atk); s.connect(f); f.connect(g); g.connect(master);
+    s.start(t, Math.random()); s.stop(t + dur + .05);
+  }
+  const snd = {
+    whoosh()  { noise(.55, { type: 'bandpass', f0: 300, f1: 2800, q: 1.2, vol: .22, atk: .3 }); tone(300, .5, { to: 1100, type: 'triangle', vol: .04, atk: .3 }); },
+    boom(sz = 1) {
+      noise(.9, { f0: 2200, f1: 180, vol: .5 * sz }); tone(150, .5, { to: 36, vol: .6 * sz });
+      for (let i = 0; i < 12 * sz; i++) noise(.03, { type: 'highpass', f0: 4500, vol: rand(.05, .14), at: rand(.12, 1) });
+    },
+    sparkle() { for (let i = 0; i < 5; i++) tone(rand(1800, 3600), .35, { vol: .06, at: i * .06 + rand(0, .03) }); },
+    thud()    { tone(95, .38, { to: 34, vol: .7 }); noise(.14, { f0: 700, f1: 120, vol: .3 }); },
+    blip(f)   { tone(f, .11, { to: f * 1.6, type: 'triangle', vol: .16 }); },
+    tick()    { noise(.025, { type: 'highpass', f0: 3200, vol: .16 }); },
+    ding()    { tone(1318, .9, { vol: .14 }); tone(1975, .9, { vol: .08, at: .02 }); },
+    swish()   { noise(.22, { type: 'bandpass', f0: 1400, f1: 300, q: .8, vol: .13, atk: .04 }); },
+    pop()     { tone(520, .12, { to: 880, type: 'triangle', vol: .17 }); },
+    scratch(d) { for (let i = 0; i < d * 28; i++) noise(.035, { type: 'bandpass', f0: rand(2500, 5500), q: 2, vol: rand(.03, .07), at: i * .035 }); },
+    beep()    { tone(1760, .09, { type: 'square', vol: .05 }); }
+  };
+
+  const sndBtn = document.getElementById('snd');
+  sndBtn.addEventListener('pointerdown', e => e.stopPropagation());
+  sndBtn.addEventListener('click', () => { muted = !muted; sndBtn.classList.toggle('muted', muted); sndBtn.setAttribute('aria-pressed', muted); if (!muted) snd.pop(); });
+
+  /* ---------- Hệ hạt: pháo hoa + tim rơi ---------- */
+  const PAL = [['#FF7FA8', '#FFD84D', '#FFFFFF'], ['#E5336F', '#FFD3DF', '#FFD84D'], ['#FFD84D', '#FF7FA8', '#FFFFFF'], ['#FFFFFF', '#E5336F', '#FFD84D']];
+  const HEART_COLORS = ['#FF7FA8', '#E5336F', '#FFD84D', '#FFD3DF', '#FF7FA8', '#E5336F'];
+  const HEART = new Path2D('M0 8 C-14 -2,-8 -12,0 -6 C8 -12,14 -2,0 8Z');
+  const sparks = [], hearts = [], rockets = [], flashes = [];
+  let rain = 0; // xác suất sinh tim mỗi khung hình
+
+  function explode(x, y, o = {}) {
+    snd.boom(o.small ? .35 : o.big ? 1.2 : .8); if (o.heart || o.big) snd.sparkle();
+    const pal = pick(PAL), big = !!o.big, shape = !!o.heart, small = !!o.small;
+    const n = shape ? 70 : small ? 26 : big ? 120 : 84;
+    for (let i = 0; i < n; i++) {
+      let vx, vy, drag = .975, grav = .05;
+      if (shape) {
+        const t = (i / n) * TAU, k = (big ? .42 : .34) * u;
+        vx = 16 * Math.sin(t) ** 3 * k; vy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * k;
+        drag = .962; grav = .018;
+      } else {
+        const a = Math.random() * TAU, sp = (small ? rand(1.5, 4) : (2.2 + (i % 3) * 1.5 + Math.random() * .9)) * u * (big ? 1.2 : 1);
+        vx = Math.cos(a) * sp; vy = Math.sin(a) * sp;
+      }
+      sparks.push({ x, y, px: x, py: y, vx, vy, drag, grav: grav * u, life: 1, decay: rand(.010, .018), col: pick(pal), w: rand(1.8, 3.2) * u });
+    }
+    flashes.push({ x, y, life: 1, r: (small ? 50 : 110) * u });
+    const m = small ? 5 : big ? 12 : 7;
+    for (let i = 0; i < m; i++) spawnHeart(x, y, { burst: true });
+  }
+
+  function spawnHeart(x, y, o = {}) {
+    const s = rand(9, 22) * u;
+    const h = { back: true, x, y, s, rot: rand(-.6, .6), vr: rand(-.025, .025), ph: rand(0, TAU), fr: rand(.015, .035), col: pick(HEART_COLORS),
+      vy: 0, tv: rand(1.1, 2.4) * u, bx: 0, by: 0 };
+    if (o.burst) { const a = rand(0, TAU), sp = rand(1.5, 4.5) * u; h.bx = Math.cos(a) * sp; h.by = Math.sin(a) * sp - 1.5 * u; }
+    hearts.push(h);
+  }
+
+  function launch(x, ty, o = {}) {
+    snd.whoosh();
+    rockets.push({ x, y: H + 10, ty, o, sp: 14 * u });
+  }
+
+  function draw(dt) {
+    ctx.clearRect(0, 0, W, H); ctxb.clearRect(0, 0, W, H);
+
+    // rockets
+    for (let i = rockets.length - 1; i >= 0; i--) {
+      const r = rockets[i];
+      r.sp = Math.max(5 * u, (r.y - r.ty) * .075);
+      r.y -= r.sp * dt;
+      sparks.push({ x: r.x + rand(-2, 2), y: r.y, px: r.x, py: r.y + 6, vx: rand(-.3, .3), vy: rand(.4, 1.2), drag: .95, grav: .02, life: .8, decay: .06, col: '#FFD84D', w: 2.4 * u });
+      ctx.fillStyle = 'rgba(21,20,61,.4)'; ctx.beginPath(); ctx.arc(r.x, r.y, 5.2 * u, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(r.x, r.y, 3.4 * u, 0, TAU); ctx.fill();
+      if (r.y <= r.ty) { explode(r.x, r.y, r.o); rockets.splice(i, 1); }
+    }
+
+    // flashes
+    for (let i = flashes.length - 1; i >= 0; i--) {
+      const f = flashes[i]; f.life -= .09 * dt;
+      if (f.life <= 0) { flashes.splice(i, 1); continue; }
+      const fr = f.r * (1.2 - f.life * .5), g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, fr);
+      g.addColorStop(0, `rgba(255,255,255,${(.55 * f.life).toFixed(3)})`); g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(f.x, f.y, fr, 0, TAU); ctx.fill();
+    }
+
+    // sparks
+    ctx.lineCap = 'round';
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const p = sparks[i];
+      p.px = p.x - p.vx * 1.6; p.py = p.y - p.vy * 1.6;
+      p.vx *= p.drag; p.vy = p.vy * p.drag + p.grav * dt;
+      p.x += p.vx * dt; p.y += p.vy * dt; p.life -= p.decay * dt;
+      if (p.life <= 0) { sparks.splice(i, 1); continue; }
+      const glitter = p.life < .45 && Math.random() < .3;
+      ctx.globalAlpha = Math.min(1, p.life * 1.6) * (glitter ? .35 : 1);
+      ctx.strokeStyle = 'rgba(21,20,61,.4)'; ctx.lineWidth = p.w + 2.2;
+      ctx.beginPath(); ctx.moveTo(p.px, p.py); ctx.lineTo(p.x, p.y); ctx.stroke();
+      ctx.strokeStyle = p.col; ctx.lineWidth = p.w;
+      ctx.beginPath(); ctx.moveTo(p.px, p.py); ctx.lineTo(p.x, p.y); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+
+    // hearts
+    if (rain > 0 && Math.random() < rain * dt) spawnHeart(rand(-20, W + 20), -30, { back: true });
+    for (let i = hearts.length - 1; i >= 0; i--) {
+      const h = hearts[i];
+      h.bx *= Math.pow(.955, dt); h.by *= Math.pow(.955, dt);
+      h.vy = Math.min(h.tv, h.vy + .04 * u * dt);
+      h.ph += h.fr * dt; h.rot += h.vr * dt;
+      h.x += (h.bx + Math.sin(h.ph * 6) * .55 * u) * dt;
+      h.y += (h.vy + h.by) * dt;
+      if (h.y > H + 40 || h.x < -60 || h.x > W + 60) { hearts.splice(i, 1); continue; }
+      const k = h.s / 12;
+      const c = h.back ? ctxb : ctx;
+      c.save(); c.translate(h.x, h.y); c.rotate(h.rot + Math.sin(h.ph * 6) * .25); c.scale(k, k);
+      c.fillStyle = h.col; c.fill(HEART);
+      c.lineWidth = 1.6 / k; c.strokeStyle = 'rgba(21,20,61,.4)'; c.stroke(HEART);
+      c.restore();
+    }
+  }
+
+  /* ---------- Vòng lặp + nghiêng 3D theo chuột ---------- */
+  const tilt = document.getElementById('tilt');
+  let trx = 0, try_ = 0, rx = 0, ry = 0, last = performance.now();
+  function frame(now) {
+    const dt = Math.min(2.5, (now - last) / 16.667); last = now;
+    if (!reduce) {
+      draw(dt);
+      rx += (trx - rx) * .08 * dt; ry += (try_ - ry) * .08 * dt;
+      tilt.style.transform = `perspective(1800px) rotateX(${rx.toFixed(3)}deg) rotateY(${ry.toFixed(3)}deg)`;
+    }
+    requestAnimationFrame(frame);
+  }
+  addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse') return;
+    trx = -((e.clientY / H) - .5) * 7; try_ = ((e.clientX / W) - .5) * 9;
+  });
+  addEventListener('pointerleave', () => { trx = try_ = 0; });
+
+  // điện thoại / máy tính bảng: nghiêng thiệp theo cử động của máy
+  let g0 = null;
+  function onTilt(e) {
+    if (e.beta == null || e.gamma == null) return;
+    if (!g0) g0 = { b: e.beta, g: e.gamma };
+    const cl = (v, m) => Math.max(-m, Math.min(m, v));
+    trx = cl((e.beta - g0.b) * -.22, 4.5); try_ = cl((e.gamma - g0.g) * .28, 6);
+  }
+  function enableTilt() {
+    if (reduce || !matchMedia('(hover: none)').matches) return;
+    const D = window.DeviceOrientationEvent;
+    if (D && typeof D.requestPermission === 'function') D.requestPermission().then(s => { if (s === 'granted') addEventListener('deviceorientation', onTilt); }).catch(() => {});
+    else if (D) addEventListener('deviceorientation', onTilt);
+  }
+  if (matchMedia('(hover: none)').matches) document.getElementById('hint').textContent = 'Chạm vào màn hình để bắn pháo hoa';
+  else document.getElementById('hint').textContent = 'Nhấp chuột để bắn pháo hoa';
+
+  /* ---------- Chạm để bắn ---------- */
+  addEventListener('pointerdown', e => {
+    if (reduce || !started) return;
+    launch(e.clientX, Math.max(H * .08, e.clientY), { heart: Math.random() < .35 });
+  });
+
+  /* ---------- Kịch bản mở màn ---------- */
+  const T = ms => ms * K;
+  function intro() {
+    document.body.classList.add('go');
+    if (reduce) return;
+    const t = (ms, fn) => setTimeout(fn, T(ms));
+
+    // âm thanh theo từng nhịp của hoạt ảnh
+    t(770, () => snd.thud());                                  // vé chạm đất
+    [1000, 1120, 1260, 1380].forEach((m, i) => t(m + 120, () => snd.blip(440 + i * 110)));  // từng chữ của tiêu đề
+    t(1700, () => snd.swish());
+    t(2100, () => snd.sparkle());
+    [3600, 3750, 3900, 4000].forEach(m => t(m, () => snd.swish()));   // thanh đen quét
+    [5350, 5500, 5650].forEach(m => t(m, () => snd.pop()));            // ba mục chuẩn bị
+    t(6500, () => snd.scratch(1.3));                                   // chữ ký viết tay
+    t(6900, () => snd.sparkle());
+    for (let i = 0; i < 18; i++) t(6200 + i * 45, () => snd.tick());   // mã vạch mọc lên
+    t(7500, () => snd.beep());                                          // tia quét đầu tiên
+
+    // pháo hoa nổ trước, tim rơi sau
+    t(500,  () => launch(W * .24, H * .30));
+    t(900,  () => launch(W * .78, H * .24));
+    t(1500, () => launch(W * .5,  H * .30, { heart: true, big: true }));
+    t(2300, () => { rain = .55; });
+    t(5200, () => { rain = .10; });
+
+    // đồng hồ chạy số đến 06:00
+    const clock = document.getElementById('clock');
+    clock.textContent = '00:00';
+    t(2700, () => {
+      let n = 0;
+      const iv = setInterval(() => {
+        n++;
+        if (n > 14) { clearInterval(iv); clock.textContent = '06:00'; snd.ding(); return; }
+        snd.tick();
+        clock.textContent = String(Math.floor(rand(0, 24))).padStart(2, '0') + ':' + String(Math.floor(rand(0, 60))).padStart(2, '0');
+      }, 55);
+    });
+
+    // đóng dấu "Bí mật": rung vé + nổ nhỏ ngay vị trí con dấu
+    t(4500 + 330 / K, () => {
+      const sh = document.getElementById('shaker');
+      snd.thud(); snd.sparkle();
+      sh.classList.add('hit'); setTimeout(() => sh.classList.remove('hit'), 520);
+      const r = document.getElementById('stamp').getBoundingClientRect();
+      explode(r.left + r.width / 2, r.top + r.height / 2, { small: true });
+    });
+
+    // pháo hoa ngẫu nhiên khi chờ
+    (function idle() {
+      setTimeout(() => {
+        if (!document.hidden) launch(rand(W * .1, W * .9), rand(H * .1, H * .45), { heart: Math.random() < .3 });
+        idle();
+      }, rand(2800, 5200));
+    })();
+  }
+
+  requestAnimationFrame(frame);
+  const ready = Promise.race([document.fonts ? document.fonts.ready : Promise.resolve(), new Promise(r => setTimeout(r, 1800))]);
+  const gate = document.getElementById('gate');
+  function begin(withSound) {
+    if (started) return; started = true;
+    enableTilt();
+    setTimeout(() => document.getElementById('hint').classList.add('gone'), 16000);
+    if (withSound) { initAudio(); if (AC && AC.state === 'suspended') AC.resume(); }
+    gate.classList.add('out'); setTimeout(() => gate.remove(), 600);
+    ready.then(() => requestAnimationFrame(intro));
+  }
+  document.getElementById('open').addEventListener('click', () => begin(true));
+  if (reduce) begin(false);
+})();
+</script>
+</body>
+</html>
